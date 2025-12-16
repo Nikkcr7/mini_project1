@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BookMyTable</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#0d0f14;color:white}
+:root{--red:#f84464;--card:#1a1d24;--border:#2a2d36}
+.hidden{display:none}
+
+/* LOGIN */
+#login{height:100vh;display:flex;justify-content:center;align-items:center}
+.login-box{background:var(--card);padding:30px;width:320px;border-radius:12px}
+.login-box input{width:100%;padding:12px;margin-bottom:10px;background:#111;border:1px solid var(--border);color:white;border-radius:8px}
+.login-box button{width:100%;padding:12px;background:var(--red);border:none;color:white;border-radius:8px;cursor:pointer}
+
+/* HEADER */
+header{padding:14px 25px;background:#0b0d12;border-bottom:1px solid var(--border)}
+header h2{color:var(--red)}
+
+/* BANNER */
+.banner{
+padding:70px 20px;text-align:center;
+background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.7)),url("https://images.unsplash.com/photo-1544025162-d76694265947");
+background-size:cover;
+}
+.banner h1{font-size:2.8em;margin-bottom:10px;animation:fadeIn 2s ease-in-out}
+.banner p{font-size:1.2em;animation:fadeIn 3s ease-in-out}
+
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+
+
+/* HOME */
+.container{max-width:1200px;margin:-40px auto 40px;padding:20px}
+.restaurants{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;transition:0.3s}
+.card:hover{transform:scale(1.03)}
+.card img{width:100%;height:160px;object-fit:cover}
+.card h3{padding:10px}
+.card p{padding:0 10px 10px;color:#aaa}
+
+/* MAP */
+.map-box{margin:20px 0}
+.map-btns button{
+margin:6px;padding:8px 14px;background:#222;color:white;
+border:none;border-radius:6px;cursor:pointer;
+transition:0.3s
+}
+.map-btns button:hover{background:var(--red)}
+
+/* DETAILS */
+#details{margin-top:30px}
+.slots{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.slot{padding:8px 14px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
+.slot.available:hover{background:#333}
+.slot.booked{background:#444;cursor:not-allowed}
+.slot.selected{background:var(--red)}
+
+/* MENU */
+.menu-item{
+display:flex;justify-content:space-between;align-items:center;
+background:var(--card);padding:10px;border-radius:10px;margin-bottom:10px
+}
+.menu-item img{width:60px;height:60px;border-radius:10px}
+.menu-item button{
+background:var(--red);border:none;color:white;
+padding:6px 10px;border-radius:6px;cursor:pointer
+}
+
+/* CART */
+.cart{
+position:fixed;right:20px;top:120px;width:280px;
+background:var(--card);padding:15px;border-radius:12px
+}
+.cart button{
+width:100%;margin-top:10px;background:var(--red);
+border:none;color:white;padding:10px;border-radius:8px;cursor:pointer
+}
+
+/* MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.7);
+  justify-content:center;
+  align-items:center;
+  z-index:1000;
+}
+.modal-content{
+  background:#1a1d24;
+  padding:20px;
+  border-radius:12px;
+  width:90%;
+  max-width:400px;
+}
+.modal-content button{
+  margin-top:10px;
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  background:#f84464;
+  color:white;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-box">
+    <h2>Login via OTP</h2>
+    <input placeholder="Mobile Number" id="mobile">
+    <input placeholder="OTP (1234)" id="otp">
+    <button onclick="login()">Verify</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="hidden">
+<header><h2>BookMyTable</h2></header>
+
+<!-- BANNER + TOP RESTAURANTS -->
+<div class="banner">
+    <h1>Book Tables & Order Food</h1>
+    <p>Top Rated Indian Restaurants Near You</p>
+</div>
+
+<div class="top-restaurants">
+    <h2>Top Restaurants</h2>
+    <div class="carousel" id="topCarousel">
+        <!-- Cards will be injected via JS -->
+    </div>
+</div>
+
+
+<div class="container">
+
+<!-- GOOGLE MAP -->
+<div class="map-box">
+<iframe
+src="https://www.google.com/maps?q=top+restaurants+in+india&output=embed"
+width="100%" height="300" style="border-radius:12px;border:none"></iframe>
+
+<h3>Select Restaurant from Map</h3>
+<div class="map-btns" id="mapButtons"></div>
+</div>
+
+<!-- RESTAURANT CARDS -->
+<div class="restaurants" id="list"></div>
+
+<!-- DETAILS -->
+<div id="details" class="hidden">
+<h2 id="rname"></h2>
+
+<h3>Select Slot</h3>
+<div class="slots" id="slots"></div>
+
+<h3>Menu</h3>
+<div id="menu"></div>
+
+<button onclick="confirmBooking()"
+style="margin-top:15px;padding:10px 20px;background:var(--red);border:none;color:white;border-radius:8px">
+Confirm Booking
+</button>
+</div>
+
+</div>
+
+<!-- CART -->
+<div class="cart hidden" id="cart">
+<h3>Cart</h3>
+<div id="cartItems"></div>
+<p id="total"></p>
+<button id="payBtn" onclick="pay()" class="hidden">
+Proceed to Pay
+</button>
+</div>
+
+<!-- SUMMARY MODAL -->
+<div id="summaryModal" class="modal">
+  <div class="modal-content">
+    <h2>Booking Summary</h2>
+    <p id="summaryRestaurant"></p>
+    <p id="summarySlot"></p>
+    <div id="summaryFood"></div>
+    <h3>Total: ₹<span id="summaryTotal"></span></h3>
+    <h3>Select Payment Method</h3>
+    <button onclick="paySuccess()">UPI</button>
+    <button onclick="paySuccess()">Debit / Credit Card</button>
+    <button onclick="paySuccess()">Net Banking</button>
+    <button onclick="closeSummary()">Cancel</button>
+  </div>
+</div>
+
+<script>
+let restaurants=[
+{name:"Bukhara – Delhi",slots:[{time:"12:00 PM",available:true},{time:"1:30 PM",available:false},{time:"7:00 PM",available:true},{time:"9:00 PM",available:true}],menu:[{name:"Dal Makhani",price:320,img:"https://images.unsplash.com/photo-1626078299004-2f2b3f7c78c6"},{name:"Butter Chicken",price:420,img:"https://images.unsplash.com/photo-1604908177522-040d4a2f0e1b"},{name:"Paneer Tikka",price:280,img:"https://images.unsplash.com/photo-1601050690597-df0568f70950"},{name:"Naan",price:60,img:"https://images.unsplash.com/photo-1603894584373-5ac82b2ae398"},{name:"Kebab Platter",price:500,img:"https://images.unsplash.com/photo-1626082922389-6bbec0d09c1f"}]},
+{name:"Karim’s – Delhi",slots:[{time:"12:30 PM",available:true},{time:"2:00 PM",available:true},{time:"8:00 PM",available:false}],menu:[{name:"Chicken Biryani",price:350,img:"https://images.unsplash.com/photo-1600628422019-3f8f1e0c4f55"},{name:"Mutton Korma",price:420,img:"https://images.unsplash.com/photo-1627308595185-6a9b4a1f5f04"},{name:"Seekh Kebab",price:260,img:"https://images.unsplash.com/photo-1626082922389-6bbec0d09c1f"},{name:"Rumali Roti",price:50,img:"https://images.unsplash.com/photo-1603894584373-5ac82b2ae398"}]},
+{name:"Indian Accent – Delhi",slots:[{time:"1:00 PM",available:true},{time:"3:00 PM",available:true},{time:"8:30 PM",available:true}],menu:[{name:"Blue Cheese Naan",price:450,img:"https://images.unsplash.com/photo-1546069901-ba9599a7e63c"},{name:"Paneer Khurchan",price:380,img:"https://images.unsplash.com/photo-1601050690597-df0568f70950"},{name:"Lamb Chops",price:620,img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1"}]},
+{name:"The Bombay Canteen – Mumbai",slots:[{time:"12:00 PM",available:true},{time:"6:00 PM",available:true},{time:"9:00 PM",available:false}],menu:[{name:"Pav Bhaji",price:240,img:"https://images.unsplash.com/photo-1627308595185-6a9b4a1f5f04"},{name:"Vada Pav",price:120,img:"https://images.unsplash.com/photo-1600628422019-3f8f1e0c4f55"},{name:"Misal Pav",price:180,img:"https://images.unsplash.com/photo-1601050690597-df0568f70950"}]}
+];
+
+let current=null, selectedSlot=null, cart=[], total=0;
+
+// LOGIN
+function login(){
+const mobile=document.getElementById("mobile").value;
+const otp=document.getElementById("otp").value;
+if(mobile && otp){
+document.getElementById("login").style.display="none";
+document.getElementById("main").classList.remove("hidden");
+loadHome();
+}else{alert("Enter mobile & OTP")}
+}
+
+// HOME
+function loadHome(){
+const list=document.getElementById("list");
+const mapBtns=document.getElementById("mapButtons");
+restaurants.forEach((r,i)=>{
+list.innerHTML+=`
+<div class="card" onclick="openRestaurant(${i})">
+<img src="https://images.unsplash.com/photo-1552566626-52f8b828add9">
+<h3>${r.name}</h3>
+<p>⭐ 4.6</p>
+</div>`;
+mapBtns.innerHTML+=`<button onclick="openRestaurant(${i})">${r.name}</button>`;
+});
+}
+
+// OPEN RESTAURANT
+function openRestaurant(i){
+current=restaurants[i];
+selectedSlot=null;
+cart=[];
+document.getElementById("details").classList.remove("hidden");
+document.getElementById("rname").innerText=current.name;
+document.getElementById("cart").classList.add("hidden");
+document.getElementById("payBtn").classList.add("hidden");
+
+// Slots
+const slotDiv=document.getElementById("slots");
+slotDiv.innerHTML="";
+current.slots.forEach(s=>{
+slotDiv.innerHTML+=`
+<div class="slot ${s.available?"available":"booked"}"
+onclick="${s.available?`selectSlot('${s.time}',this)`:""}">
+${s.time}
+</div>`;
+});
+
+// Menu
+const menu=document.getElementById("menu");
+menu.innerHTML="";
+current.menu.forEach(m=>{
+menu.innerHTML+=`
+<div class="menu-item">
+<img src="${m.img}">
+<span>${m.name} ₹${m.price}</span>
+<button onclick="add('${m.name}',${m.price})">Add</button>
+</div>`;
+});
+}
+
+// SLOT
+function selectSlot(time,el){
+document.querySelectorAll(".slot").forEach(s=>s.classList.remove("selected"));
+el.classList.add("selected");
+selectedSlot=time;
+}
+
+// CART
+function add(name,price){
+let existing=cart.find(i=>i.name===name);
+if(existing){existing.qty+=1;}else{cart.push({name,price,qty:1});}
+renderCart();
+}
+
+function renderCart(){
+document.getElementById("cart").classList.remove("hidden");
+const c=document.getElementById("cartItems");
+c.innerHTML="";
+let sum=0;
+cart.forEach(i=>{sum+=i.price*i.qty;c.innerHTML+=`<p>${i.name} × ${i.qty} = ₹${i.price*i.qty}</p>`});
+total=sum;
+document.getElementById("total").innerText="Total ₹"+sum;
+}
+
+// CONFIRM BOOKING
+function confirmBooking(){
+if(!selectedSlot){alert("Select slot");return;}
+if(cart.length===0){alert("Add food");return;}
+document.getElementById("summaryRestaurant").innerText="Restaurant: "+current.name;
+document.getElementById("summarySlot").innerText="Slot: "+selectedSlot;
+let foodHTML="";
+cart.forEach(item=>{foodHTML+=`<p>${item.name} × ${item.qty} = ₹${item.price*item.qty}</p>`;});
+document.getElementById("summaryFood").innerHTML=foodHTML;
+document.getElementById("summaryTotal").innerText=total;
+document.getElementById("summaryModal").style.display="flex";
+}
+
+function closeSummary(){document.getElementById("summaryModal").style.display="none";}
+
+function paySuccess(){
+saveBooking();
+alert("Payment Successful 🎉 Enjoy your meal!");
+cart=[]; selectedSlot=null; total=0; current=null;
+renderCart();
+document.getElementById("cart").classList.add("hidden");
+document.getElementById("details").classList.add("hidden");
+closeSummary();
+}
+
+// LOCAL STORAGE
+function saveBooking(){
+let bookings=JSON.parse(localStorage.getItem("bookings"))||[];
+bookings.push({restaurant:current.name,slot:selectedSlot,food:cart,total:total,date:new Date().toLocaleString()});
+localStorage.setItem("bookings",JSON.stringify(bookings));
+}
+</script>
+</body>
+</html>
